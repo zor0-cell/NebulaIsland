@@ -1,0 +1,22 @@
+# ── Сборочные артефакты Windows (.NET) ──
+windows-island/bin/
+windows-island/obj/
+windows-island/pub/
+
+# ── Сборочные артефакты Android ──
+android-app/out/
+
+# ── Секреты: ключ подписи и подписи НЕ попадают в репозиторий ──
+*.jks
+*.keystore
+*.idsig
+
+# ── Старый README содержал пароль ключа — не публикуем ──
+README.txt
+
+# ── Системное ──
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+*.user

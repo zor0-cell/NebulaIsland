@@ -1,0 +1,580 @@
+<title>Питомцы Острова</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: a snowy night stage on the left, the pet's card on the right; stacks on phones. Single dark look on purpose (night scene). */
+:root{
+  --night:#0b1020; --night2:#141c38; --panel:#121831; --line:#263058; --ink:#eef1ff; --dim:#9aa3cf;
+  --accent:#8fb4ff; --warm:#ffcf7a; --pink:#ff8fb3;
+  --display:"Unbounded","Manrope",system-ui,sans-serif; --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+html,body{background:var(--night);color:var(--ink)}
+body{font-family:var(--body);font-size:15px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 28px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(20px,3vw,28px);margin:0;letter-spacing:.01em;text-wrap:balance}
+header p{margin:0;color:var(--dim);font-size:13px}
+.stage{position:relative;min-width:0;height:clamp(420px,68vh,680px);border-radius:28px;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 105%,#2a3a74 0%,#16204a 38%,var(--night) 75%);border:1px solid var(--line)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.bubble{position:absolute;left:0;top:0;transform:translate(-50%,-100%);max-width:min(300px,80%);background:#fff;color:#151a33;
+  font-weight:600;font-size:14px;line-height:1.35;padding:10px 14px;border-radius:18px;box-shadow:0 10px 30px #0008;pointer-events:none;
+  opacity:0;transition:opacity .25s;text-align:center}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:#fff;transform:translateX(-50%) rotate(45deg);border-radius:3px}
+.bubble.on{opacity:1}
+.hint{position:absolute;left:16px;top:12px;color:var(--dim);font-size:12px;pointer-events:none}
+.chips{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 12px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid #ffffff22;background:#0b1020aa;backdrop-filter:blur(8px);color:var(--ink);
+  border-radius:999px;padding:7px 13px 7px 8px;font:600 13px var(--body);cursor:pointer}
+.chip i{width:18px;height:18px;border-radius:50%;display:block;box-shadow:inset -3px -3px 6px #0005}
+.chip[aria-pressed="true"]{background:#fff;color:#141a33;border-color:#fff}
+.chip:focus-visible,.btn:focus-visible,.sw:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+aside{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:18px}
+.name{font-family:var(--display);font-size:30px;font-weight:700;margin:0;line-height:1.05}
+.who{color:var(--dim);margin:6px 0 0}
+.label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 8px;font-weight:700}
+.traits{display:grid;gap:9px}
+.tr{display:grid;grid-template-columns:96px 1fr 26px;gap:10px;align-items:center;font-size:13px}
+.tr b{font-weight:600}
+.bar{height:8px;border-radius:5px;background:#ffffff14;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--pink));transition:width .5s}
+.tr em{font-style:normal;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{border:1px solid #ffffff1f;background:#1b2347;color:var(--ink);border-radius:14px;padding:11px 10px;font:700 14px var(--body);cursor:pointer;transition:transform .12s,background .2s}
+.btn:hover{background:#26305e}.btn:active{transform:scale(.97)}
+.btn.main{background:var(--warm);color:#2a1a00;border-color:transparent}
+.btn.wide{grid-column:1/-1}
+.likes{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}
+.likes div{background:#ffffff08;border-radius:14px;padding:10px 12px}
+.likes ul{margin:4px 0 0;padding-left:16px;color:var(--dim)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sw{width:46px;height:26px;border-radius:20px;border:0;background:#2a335e;position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sw[aria-checked="true"]{background:#e8394a}.sw[aria-checked="true"]::after{left:23px}
+.now{font-size:13px;color:var(--dim)}.now b{color:var(--ink)}
+.note{font-size:12px;color:var(--dim);margin:0}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(380px,62vh,560px)}}
+@media (prefers-reduced-motion:reduce){.btn,.bar span,.bubble{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Питомцы Острова</h1>
+    <p>3D-примерка перед тем, как поселить их на остров</p>
+  </header>
+
+  <section class="stage" id="stage" aria-label="3D-сцена с питомцем">
+    <div class="chips" id="chips" role="group" aria-label="Выбор питомца"></div>
+    <div class="bubble" id="bubble"></div>
+    <div class="hint">Тяни, чтобы повернуть · кликни по питомцу, чтобы погладить</div>
+  </section>
+
+  <aside aria-live="polite">
+    <div>
+      <p class="name" id="pname">Кнопа</p>
+      <p class="who" id="pwho"></p>
+    </div>
+    <div>
+      <p class="label">Характер</p>
+      <div class="traits" id="traits"></div>
+    </div>
+    <div>
+      <p class="label">Что сделать</p>
+      <div class="acts">
+        <button class="btn main" id="aPet">Погладить</button>
+        <button class="btn" id="aDance">Танцевать</button>
+        <button class="btn" id="aSleep">Уложить спать</button>
+        <button class="btn" id="aSpecial">Особое</button>
+        <button class="btn wide" id="aSay">Скажи что-нибудь</button>
+      </div>
+    </div>
+    <p class="now" id="now">Сейчас: <b>осматривается</b></p>
+    <div class="likes" id="likes"></div>
+    <div class="row">
+      <span>Новогодний наряд</span>
+      <button class="sw" id="ny" role="switch" aria-checked="true" aria-label="Новогодний наряд"></button>
+    </div>
+    <p class="note">Сам по себе питомец моргает, следит за курсором, иногда делает своё особое движение и что-нибудь говорит.</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+const T = THREE;
+const PETS = [
+  { id:"cloud", name:"Кнопа", who:"Нежное облачко. Всех любит, парит над полом и раздаёт обнимашки.", dot:"radial-gradient(circle at 35% 35%,#fff,#d9d2ff)",
+    traits:{"Нежность":95,"Энергия":45,"Сарказм":5,"Лень":40,"Любопытство":60}, special:"Звёздный дождь",
+    likes:["обнимашки","тихая музыка","звёзды"], dislikes:["громкие звуки","когда ты грустишь"],
+    say:["Ты сегодня молодец 💜","Не забудь попить водички","Обнимашки? ☁","Я просто посижу рядышком","Мне идёт шапочка Деда Мороза?"],
+    pet:["Ой, щекотно! ☁","Ещё-ещё!","Мур… то есть, пуф!"], sleepSay:"Сладких снов… ☁" },
+  { id:"cat", name:"Уголёк", who:"Чёрный кот. Язвит и делает вид, что ему всё равно. На самом деле любит.", dot:"radial-gradient(circle at 35% 35%,#55536a,#1d1c26)",
+    traits:{"Нежность":35,"Энергия":40,"Сарказм":95,"Лень":75,"Любопытство":55}, special:"Умыться",
+    likes:["ронять вещи со стола","тёплый ноутбук","корм"], dislikes:["пылесос","понедельники"],
+    say:["Я бы сейчас что-нибудь уронил со стола","Корм сам себя не насыплет","Не смотри на меня так","Ёлку уронить можно? Это традиция","Я тут главный, если что"],
+    pet:["Ладно. Ещё десять секунд","Мрр… Только никому не говори","Ты гладишь против шерсти. Шучу"], sleepSay:"Не будить. Совсем." },
+  { id:"fox", name:"Рыжик", who:"Лисёнок. Любопытный, шустрый, везде суёт нос и ныряет в сугробы.", dot:"radial-gradient(circle at 35% 35%,#ffb066,#e8641c)",
+    traits:{"Нежность":60,"Энергия":95,"Сарказм":30,"Лень":10,"Любопытство":100}, special:"Прыжок в сугроб",
+    likes:["новые кнопки","прыгать в снег","приключения"], dislikes:["скуку","сидеть на месте"],
+    say:["А что это за кнопка? А эта?","Давай что-нибудь новое попробуем!","Снег! Нырнём в сугроб? ❄","Ты знал, что лисы слышат мышь под снегом?"],
+    pet:["Хи-хи! Ещё!","Хвост не трогай! Ладно, трогай","Йей! 🦊"], sleepSay:"Ну ладно… пять минуточек…" },
+  { id:"penguin", name:"Пинг", who:"Пингвин-философ. Никуда не спешит, обожает холод и говорит мудрости.", dot:"radial-gradient(circle at 35% 35%,#4b5d8c,#1c2540)",
+    traits:{"Нежность":55,"Энергия":30,"Сарказм":25,"Лень":50,"Любопытство":65}, special:"Скольжение",
+    likes:["снег","тишина","рыбка"], dislikes:["жара","суета"],
+    say:["Холод бодрит мысли","Иногда нужно просто постоять. Как пингвин","Всё проходит. Даже лето","Спешка — для чаек","Наконец-то нормальная погода ❄"],
+    pet:["Приятно. Как первый снег","Благодарю, друг","Тепло… но я не против"], sleepSay:"Полярная ночь. Сплю." },
+  { id:"robot", name:"Бип", who:"Робот с антенной. Говорит по-машинному, всё измеряет и очень старается.", dot:"radial-gradient(circle at 35% 35%,#ffffff,#9fb0cc)",
+    traits:{"Нежность":50,"Энергия":70,"Сарказм":40,"Лень":5,"Любопытство":85}, special:"Сканирование",
+    likes:["обновления","чистый код","заряд 100%"], dislikes:["вода","ошибка 404"],
+    say:["Бип. Всё работает штатно","Анализ… ты продуктивен на 87%","Ошибка 404: скука не найдена","Модуль праздника активирован 🎄"],
+    pet:["ОБНАРУЖЕНА РАДОСТЬ","Бип-буп! Приятно!","Уровень счастья: 100%"], sleepSay:"Спящий режим. Zzz.exe" },
+  { id:"dog", name:"Бублик", who:"Пёс. Ленивый, вечно голодный и самый добрый на свете.", dot:"radial-gradient(circle at 35% 35%,#f3cf98,#c98b4c)",
+    traits:{"Нежность":90,"Энергия":55,"Сарказм":5,"Лень":85,"Любопытство":45}, special:"Перекатиться",
+    likes:["котлетки","гулять","чесать пузико"], dislikes:["пылесос","пустую миску"],
+    say:["Пойдём гулять?..","Я бы сейчас съел котлетку","Можно я тут полежу? Я уже лежу","Мандаринки пахнут! Дашь?","Ты хороший. Гав"],
+    pet:["Гав! Ещё за ушком!","Пузико! Почеши пузико!","Ты лучший хозяин!"], sleepSay:"Хр-р… котлетка…" }
+];
+
+// ---------- renderer & scene ----------
+const stage = document.getElementById("stage");
+const renderer = new T.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.outputEncoding = T.sRGBEncoding;
+renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
+camera.position.set(0, 1.45, 6.4);
+const lookAt = new T.Vector3(0, 1.15, 0);
+
+scene.add(new T.HemisphereLight(0xc8d8ff, 0x1a1430, 0.85));
+const key = new T.DirectionalLight(0xfff0dc, 1.55); key.position.set(3, 6, 4.5); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -3; key.shadow.camera.right = 3; key.shadow.camera.top = 3; key.shadow.camera.bottom = -3; key.shadow.radius = 6; key.shadow.bias = -0.0005;
+scene.add(key);
+const rim = new T.DirectionalLight(0x7fa8ff, 1.3); rim.position.set(-4, 3, -4); scene.add(rim);
+const fill = new T.PointLight(0xffb1d0, 0.5, 12); fill.position.set(2.5, 1.2, 3); scene.add(fill);
+
+// pedestal with a snow cap
+const ped = new T.Group(); scene.add(ped);
+const base = new T.Mesh(new T.CylinderGeometry(1.75, 1.9, 0.32, 96), (() => { const m = new T.MeshStandardMaterial({color:0x1b2349, roughness:0.6}); m.color.convertSRGBToLinear(); return m; })());
+base.position.y = -0.18; base.receiveShadow = true; ped.add(base);
+const cap = new T.Mesh(new T.CylinderGeometry(1.76, 1.76, 0.06, 96), new T.MeshStandardMaterial({color:0xf3f6ff, roughness:0.95}));
+cap.position.y = 0.0; cap.receiveShadow = true; ped.add(cap);
+for (let i = 0; i < 26; i++) { // soft snow lumps on the rim
+  const a = i / 26 * Math.PI * 2, r = 1.62 + Math.random() * 0.1;
+  const s = new T.Mesh(new T.SphereGeometry(0.12 + Math.random() * 0.1, 20, 14), cap.material);
+  s.position.set(Math.cos(a) * r, 0.02, Math.sin(a) * r); s.scale.y = 0.55; s.receiveShadow = true; ped.add(s);
+}
+
+// falling snow
+const SN = 700, snowGeo = new T.BufferGeometry(), sp = new Float32Array(SN * 3), sv = new Float32Array(SN);
+for (let i = 0; i < SN; i++) { sp[i*3] = (Math.random() - .5) * 14; sp[i*3+1] = Math.random() * 8 - 1; sp[i*3+2] = (Math.random() - .5) * 10 - 2; sv[i] = 0.25 + Math.random() * 0.5; }
+snowGeo.setAttribute("position", new T.BufferAttribute(sp, 3));
+const flakeTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.4,"rgba(255,255,255,.7)"); gr.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0,0,64,64); return new T.CanvasTexture(c); })();
+const snow = new T.Points(snowGeo, new T.PointsMaterial({size:0.07, map:flakeTex, transparent:true, depthWrite:false, opacity:.9}));
+scene.add(snow);
+
+// ---------- building blocks ----------
+// colors are written as sRGB; convert so they look as designed after tone mapping
+const M = (color, o = {}) => { const m = new T.MeshStandardMaterial(Object.assign({color, roughness:0.62, metalness:0}, o)); m.color.convertSRGBToLinear(); if (o.emissive) m.emissive.convertSRGBToLinear(); return m; };
+function S(r, m, sx = 1, sy = 1, sz = 1, seg = 40) { const s = new T.Mesh(new T.SphereGeometry(r, seg, Math.round(seg * .7)), m); s.scale.set(sx, sy, sz); s.castShadow = true; return s; }
+function at(o, x, y, z) { o.position.set(x, y, z); return o; }
+function softCone(h, r, m, k = 0.85) {
+  const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(new T.Vector2(Math.max(0.002, r * Math.pow(1 - t, k) * (1 - 0.15 * Math.pow(t, 3))), t * h)); }
+  pts.push(new T.Vector2(0.0001, h));
+  const g = new T.Mesh(new T.LatheGeometry(pts, 40), m); g.castShadow = true;
+  const tip = S(r * 0.14, m); tip.position.y = h * 0.97; g.add(tip); return g;
+}
+function eye(r, color = 0x15131c, glow) {
+  const g = new T.Group();
+  const ball = S(r, glow ? M(color, {emissive: glow, emissiveIntensity: 1.4, roughness: .2}) : M(color, {roughness: 0.12, metalness: 0.1}), 1, 1.12, 0.6);
+  g.add(ball);
+  const h1 = S(r * 0.32, M(0xffffff, {emissive:0xffffff, emissiveIntensity:.6})); h1.position.set(r * .35, r * .42, r * .5); g.add(h1);
+  const h2 = S(r * 0.14, h1.material); h2.position.set(-r * .3, -r * .35, r * .52); g.add(h2);
+  g.userData.ball = ball; return g;
+}
+function chain(n, r0, r1, step, mats) { // a bendable chain (tails): returns [first, ...segments]
+  const segs = []; let parent = null;
+  for (let i = 0; i < n; i++) {
+    const seg = new T.Group(); const t = i / (n - 1);
+    const rr = Array.isArray(r0) ? r0[i] : r0 + (r1 - r0) * t;
+    const m = typeof mats === "function" ? mats(i, n) : mats;
+    seg.add(S(rr, m));
+    if (parent) { seg.position.y = step; parent.add(seg); }
+    segs.push(seg); parent = seg;
+  }
+  return segs;
+}
+function santaHat(scale = 1) {
+  const g = new T.Group();
+  const red = M(0xd9273a, {roughness: .8}), wh = M(0xffffff, {roughness: 1});
+  const cone = softCone(0.55, 0.3, red, 1.1); cone.rotation.z = -0.35; cone.position.y = 0.04; g.add(cone);
+  const brim = new T.Mesh(new T.TorusGeometry(0.29, 0.075, 16, 48), wh); brim.rotation.x = Math.PI / 2; brim.castShadow = true; g.add(brim);
+  const pom = S(0.09, wh); pom.position.set(0.2, 0.52, 0); g.add(pom);
+  g.scale.setScalar(scale); return g;
+}
+function scarf(r, scale = 1) {
+  const g = new T.Group(), red = M(0x2fa86a, {roughness: .9}), str = M(0xffffff, {roughness: .9});
+  const ring = new T.Mesh(new T.TorusGeometry(r, 0.07, 14, 48), red); ring.rotation.x = Math.PI / 2; ring.castShadow = true; g.add(ring);
+  const tail = S(0.07, red, 1, 2.6, .6); tail.position.set(r * 0.5, -0.17, r * 0.85); tail.rotation.z = 0.25; g.add(tail);
+  const stripe = new T.Mesh(new T.TorusGeometry(r + 0.005, 0.072, 8, 48, 0.4), str); stripe.rotation.x = Math.PI / 2; g.add(stripe);
+  g.scale.setScalar(scale); return g;
+}
+function roundedBox(w, h, d, r, m) {
+  const s = new T.Shape(), x = -w / 2, y = -h / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  const g = new T.ExtrudeGeometry(s, {depth: d, bevelEnabled: true, bevelThickness: r * .6, bevelSize: r * .6, bevelSegments: 8, curveSegments: 16});
+  g.translate(0, 0, -d / 2); const mesh = new T.Mesh(g, m); mesh.castShadow = true; return mesh;
+}
+
+// ---------- the six pets ----------
+function makePet(id) {
+  const p = {id, root: new T.Group(), body: new T.Group(), head: new T.Group(), eyes: [], parts: {}, nyItems: []};
+  p.root.add(p.body); p.body.add(p.head);
+  const B = p.body, H = p.head, P = p.parts;
+  const cheekM = M(0xff8fb0, {roughness: .9, transparent: true, opacity: .75});
+
+  if (id === "cloud") {
+    const fur = M(0xf7f4ff, {roughness: .95, emissive: 0x2b2160, emissiveIntensity: .12});
+    [[0, .95, 0, .62], [-.52, .82, -.02, .44], [.52, .82, -.02, .44], [-.3, 1.28, -.05, .42], [.32, 1.25, -.06, .46], [0, .72, .22, .42], [-.78, .7, -.08, .3], [.8, .68, -.08, .3], [0, 1.4, -.15, .38]]
+      .forEach(([x, y, z, r]) => B.add(at(S(r, fur, 1, .95, .9, 48), x, y, z)));
+    H.position.set(0, .98, .52);
+    p.eyes = [at(eye(.075), -.17, .04, .06), at(eye(.075), .17, .04, .06)]; p.eyes.forEach(e => H.add(e));
+    H.add(at(S(.08, cheekM, 1.3, .7, .4), -.3, -.08, .02)); H.add(at(S(.08, cheekM, 1.3, .7, .4), .3, -.08, .02));
+    const mouth = new T.Mesh(new T.TorusGeometry(.05, .014, 8, 24, Math.PI), M(0x3b2a4a)); mouth.rotation.z = Math.PI; mouth.position.set(0, -.06, .08); H.add(mouth);
+    B.add(at(S(.16, fur), -.34, 1.62, -.1)); B.add(at(S(.16, fur), .36, 1.6, -.1));
+    p.float = .22; p.hatAt = [0, 1.66, -.05, .9, 0.15]; p.scarfAt = null;
+    p.anchor = new T.Vector3(0, 2.0, 0);
+  }
+
+  if (id === "cat") {
+    const fur = M(0x2c2a37, {roughness: .7}), fur2 = M(0x3d3b4b, {roughness: .75}), pink = M(0xff9ab8, {roughness: .8});
+    B.add(at(S(.55, fur, 1, 1.05, .92), 0, .6, 0));
+    B.add(at(S(.3, fur2, 1, 1.25, .55), 0, .7, .3));
+    B.add(at(S(.3, fur, 1, .9, 1.15), -.34, .32, -.05)); B.add(at(S(.3, fur, 1, .9, 1.15), .34, .32, -.05));
+    P.pawL = at(S(.13, fur, 1, .8, 1.35), -.2, .1, .38); P.pawR = at(S(.13, fur, 1, .8, 1.35), .2, .1, .38); B.add(P.pawL, P.pawR);
+    H.position.set(0, 1.32, .06);
+    H.add(S(.46, fur, 1.12, .95, 1));
+    H.add(at(S(.22, fur, 1.25, .9, 1), -.2, -.14, .26)); H.add(at(S(.22, fur, 1.25, .9, 1), .2, -.14, .26));
+    H.add(at(S(.12, fur2, 1.2, .8, 1), 0, -.15, .4));
+    H.add(at(S(.045, pink, 1.4, .8, 1), 0, -.07, .47));
+    [-1, 1].forEach(s => {
+      const ear = new T.Group(); ear.position.set(.26 * s, .3, -.02); ear.rotation.z = -.38 * s;
+      const o = softCone(.4, .2, fur); o.scale.z = .55; ear.add(o);
+      const i = softCone(.28, .12, pink); i.scale.z = .3; i.position.set(0, .02, .05); ear.add(i);
+      H.add(ear); P[s < 0 ? "earL" : "earR"] = ear;
+    });
+    p.eyes = [at(eye(.1, 0x9cff6a, 0x3f9a18), -.18, .03, .4), at(eye(.1, 0x9cff6a, 0x3f9a18), .18, .03, .4)];
+    p.eyes.forEach(e => { const pupil = S(.1, M(0x0c0b10, {roughness: .1}), .28, 1.05, .5); pupil.position.z = .03; e.add(pupil); H.add(e); });
+    const wM = new T.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: .55});
+    [-1, 1].forEach(s => [-.05, 0, .05].forEach((dy, k) => { const w = new T.Mesh(new T.CylinderGeometry(.005, .003, .5, 6), wM); w.rotation.z = Math.PI / 2 + (k - 1) * .18 * s; w.position.set(.36 * s, -.13 + dy, .36); H.add(w); }));
+    const tail = chain(10, .08, .055, .13, fur); tail[0].position.set(0, .22, -.5); tail[0].rotation.x = -1.2; B.add(tail[0]); P.tail = tail;
+    p.hatAt = [.04, 1.75, 0, .85, 0.25]; p.scarfAt = [0, 1.0, .05, .38];
+    p.anchor = new T.Vector3(0, 2.25, 0);
+  }
+
+  if (id === "fox") {
+    const or = M(0xf07a2a, {roughness: .65}), wh = M(0xfff4ea, {roughness: .85}), dk = M(0x3a2216, {roughness: .7});
+    B.add(at(S(.5, or, 1, 1.05, .92), 0, .6, 0));
+    B.add(at(S(.32, wh, 1, 1.25, .6), 0, .72, .27));
+    B.add(at(S(.28, or, 1, .9, 1.15), -.32, .3, -.05)); B.add(at(S(.28, or, 1, .9, 1.15), .32, .3, -.05));
+    P.pawL = at(S(.12, dk, 1, .8, 1.35), -.18, .1, .36); P.pawR = at(S(.12, dk, 1, .8, 1.35), .18, .1, .36); B.add(P.pawL, P.pawR);
+    H.position.set(0, 1.28, .08);
+    H.add(S(.42, or, 1.15, .95, 1));
+    H.add(at(S(.21, wh, 1.25, .85, 1), -.19, -.15, .24)); H.add(at(S(.21, wh, 1.25, .85, 1), .19, -.15, .24));
+    H.add(at(S(.18, or, .9, .72, 1.5), 0, -.1, .34));
+    H.add(at(S(.15, wh, .95, .6, 1.2), 0, -.17, .38));
+    H.add(at(S(.055, dk, 1.3, .9, 1), 0, -.07, .62));
+    [-1, 1].forEach(s => {
+      const ear = new T.Group(); ear.position.set(.25 * s, .3, -.04); ear.rotation.z = -.3 * s;
+      const o = softCone(.46, .2, or); o.scale.z = .55; ear.add(o);
+      const i = softCone(.3, .11, wh); i.scale.z = .3; i.position.set(0, .02, .05); ear.add(i);
+      const tip = softCone(.17, .1, dk); tip.scale.z = .6; tip.position.y = .3; ear.add(tip);
+      H.add(ear); P[s < 0 ? "earL" : "earR"] = ear;
+    });
+    p.eyes = [at(eye(.085), -.17, .05, .38), at(eye(.085), .17, .05, .38)]; p.eyes.forEach(e => H.add(e));
+    const tail = chain(8, [.13, .17, .21, .23, .23, .2, .16, .1], 0, .17, (i, n) => i >= n - 2 ? wh : or);
+    tail[0].position.set(.05, .3, -.42); tail[0].rotation.set(-1.35, 0, -.25); B.add(tail[0]); P.tail = tail;
+    p.hatAt = [.02, 1.68, 0, .8, 0.25]; p.scarfAt = [0, .98, .06, .36];
+    p.anchor = new T.Vector3(0, 2.2, 0);
+  }
+
+  if (id === "penguin") {
+    const nv = M(0x26335a, {roughness: .45}), wh = M(0xf6f8ff, {roughness: .7}), or = M(0xff9b2f, {roughness: .5});
+    B.add(at(S(.62, nv, 1, 1.22, .95), 0, .8, 0));
+    B.add(at(S(.5, wh, .95, 1.12, .7), 0, .72, .22));
+    H.position.set(0, 1.42, 0);
+    H.add(S(.44, nv));
+    H.add(at(S(.2, wh, 1, 1.2, .6), -.13, -.03, .3)); H.add(at(S(.2, wh, 1, 1.2, .6), .13, -.03, .3));
+    p.eyes = [at(eye(.065), -.13, .02, .42), at(eye(.065), .13, .02, .42)]; p.eyes.forEach(e => H.add(e));
+    const beak = new T.Mesh(new T.ConeGeometry(.075, .22, 24), or); beak.rotation.x = Math.PI / 2; beak.position.set(0, -.11, .5); beak.castShadow = true; H.add(beak);
+    H.add(at(S(.06, cheekM, 1.4, .7, .4), -.27, -.12, .3)); H.add(at(S(.06, cheekM, 1.4, .7, .4), .27, -.12, .3));
+    [-1, 1].forEach(s => { const f = new T.Group(); f.position.set(.58 * s, 1.08, 0); const w = S(.32, nv, .28, 1, .6); w.position.y = -.28; f.add(w); f.rotation.z = .25 * s; B.add(f); P[s < 0 ? "finL" : "finR"] = f; });
+    B.add(at(S(.15, or, 1.3, .4, 1.7), -.22, .04, .22)); B.add(at(S(.15, or, 1.3, .4, 1.7), .22, .04, .22));
+    p.hatAt = [0, 1.8, -.02, .8, 0.2]; p.scarfAt = [0, 1.12, .03, .5];
+    p.anchor = new T.Vector3(0, 2.3, 0);
+  }
+
+  if (id === "robot") {
+    const shell = M(0xeef2fa, {roughness: .28, metalness: .25}), dark = M(0x0b1322, {roughness: .15, metalness: .4});
+    const glow = M(0x6ff3ff, {emissive: 0x2fe0ff, emissiveIntensity: 2.2, roughness: .3});
+    B.add(at(S(.42, shell, 1, 1.12, .92), 0, .66, 0));
+    const chest = new T.Mesh(new T.CylinderGeometry(.09, .09, .03, 32), glow); chest.rotation.x = Math.PI / 2; chest.position.set(0, .75, .38); B.add(chest); P.chest = chest;
+    P.handL = at(S(.12, shell), -.58, .66, .08); P.handR = at(S(.12, shell), .58, .66, .08); B.add(P.handL, P.handR);
+    const jet = S(.22, new T.MeshBasicMaterial({color: 0x56c8ff, transparent: true, opacity: .35}), 1, .25, 1); jet.position.y = .12; B.add(jet); P.jet = jet;
+    const jl = new T.PointLight(0x56c8ff, 1.2, 2.5); jl.position.y = .05; B.add(jl);
+    H.position.set(0, 1.42, 0);
+    H.add(roundedBox(.82, .62, .5, .16, shell));
+    const visor = roundedBox(.64, .4, .02, .12, dark); visor.position.z = .37; H.add(visor);
+    p.eyes = [at(S(.065, glow, 1, 1.45, .4), -.14, .03, .47), at(S(.065, glow, 1, 1.45, .4), .14, .03, .47)]; p.eyes.forEach(e => H.add(e));
+    const mouth = new T.Mesh(new T.TorusGeometry(.06, .012, 8, 24, Math.PI), glow); mouth.rotation.z = Math.PI; mouth.position.set(0, -.09, .47); H.add(mouth);
+    [-1, 1].forEach(s => { const d = new T.Mesh(new T.CylinderGeometry(.12, .12, .08, 32), shell); d.rotation.z = Math.PI / 2; d.position.x = .5 * s; H.add(d); const ring = new T.Mesh(new T.TorusGeometry(.08, .015, 8, 32), glow); ring.rotation.y = Math.PI / 2; ring.position.x = .55 * s; H.add(ring); });
+    const ant = new T.Mesh(new T.CylinderGeometry(.015, .015, .28, 8), shell); ant.position.y = .46; H.add(ant);
+    P.bulb = S(.06, M(0xff5a6e, {emissive: 0xff2a44, emissiveIntensity: 2})); P.bulb.position.y = .62; H.add(P.bulb);
+    const beam = new T.Mesh(new T.ConeGeometry(.9, 2.6, 32, 1, true), new T.MeshBasicMaterial({color: 0x6ff3ff, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false}));
+    beam.rotation.x = -Math.PI / 2; beam.position.z = 1.6; H.add(beam); P.beam = beam;
+    p.float = .25; p.hatAt = [0, 1.78, 0, .75, 0.3]; p.scarfAt = [0, 1.08, 0, .32];
+    p.anchor = new T.Vector3(0, 2.35, 0);
+  }
+
+  if (id === "dog") {
+    const fur = M(0xe3b47a, {roughness: .7}), cr = M(0xfff0da, {roughness: .85}), br = M(0x9b6135, {roughness: .7}), bk = M(0x1d1a1f, {roughness: .25}), tongue = M(0xff7f98, {roughness: .4});
+    B.add(at(S(.56, fur, 1.06, .95, 1), 0, .6, 0));
+    B.add(at(S(.34, cr, 1.1, 1.15, .6), 0, .62, .32));
+    P.pawL = at(S(.13, cr, 1, .8, 1.35), -.22, .1, .38); P.pawR = at(S(.13, cr, 1, .8, 1.35), .22, .1, .38); B.add(P.pawL, P.pawR);
+    B.add(at(S(.15, cr, 1, .8, 1.3), -.34, .12, -.22)); B.add(at(S(.15, cr, 1, .8, 1.3), .34, .12, -.22));
+    H.position.set(0, 1.24, .1);
+    H.add(S(.46, fur, 1.15, 1, 1));
+    H.add(at(S(.23, cr, 1.25, .8, 1), 0, -.15, .35));
+    H.add(at(S(.075, bk, 1.35, .95, 1), 0, -.07, .56));
+    P.tongue = at(S(.075, tongue, .9, .45, 1.25), 0, -.3, .45); H.add(P.tongue);
+    p.eyes = [at(eye(.08), -.19, .07, .38), at(eye(.08), .19, .07, .38)]; p.eyes.forEach(e => H.add(e));
+    H.add(at(S(.05, br, 1.4, .6, .5), -.19, .2, .4)); H.add(at(S(.05, br, 1.4, .6, .5), .19, .2, .4));
+    [-1, 1].forEach(s => { const e = new T.Group(); e.position.set(.42 * s, .2, -.02); const lobe = S(.2, br, .55, 1.15, .35); lobe.position.y = -.2; e.add(lobe); e.rotation.z = .35 * s; H.add(e); P[s < 0 ? "earL" : "earR"] = e; });
+    const tail = new T.Group(); tail.position.set(0, .62, -.55); const tor = new T.Mesh(new T.TorusGeometry(.12, .055, 14, 32, Math.PI * 1.6), fur); tor.castShadow = true; tail.add(tor); B.add(tail); P.tail = tail;
+    p.hatAt = [.02, 1.7, 0, .85, 0.25]; p.scarfAt = [0, .96, .08, .4];
+    p.anchor = new T.Vector3(0, 2.2, 0);
+  }
+
+  // New Year outfit
+  if (p.hatAt) { const h = santaHat(p.hatAt[3]); h.position.set(p.hatAt[0], p.hatAt[1] - H.position.y, p.hatAt[2] - H.position.z); h.rotation.z = p.hatAt[4]; H.add(h); p.nyItems.push(h); }
+  if (p.scarfAt) { const s = scarf(p.scarfAt[3]); s.position.set(p.scarfAt[0], p.scarfAt[1], p.scarfAt[2]); B.add(s); p.nyItems.push(s); }
+  p.root.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return p;
+}
+
+const pets = {}; PETS.forEach(d => { const p = makePet(d.id); p.data = d; p.root.visible = false; scene.add(p.root); pets[d.id] = p; });
+
+// ---------- particles (hearts, notes, z, stars, snow puffs) ----------
+function glyphTex(ch, color) {
+  const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+  g.font = "bold 92px Manrope, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 8; g.fillStyle = color; g.fillText(ch, 64, 70);
+  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+}
+const TEX = { heart: glyphTex("♥", "#ff6f9c"), note: glyphTex("♪", "#9fd0ff"), note2: glyphTex("♫", "#ffd57a"), z: glyphTex("z", "#cfd8ff"), star: glyphTex("✦", "#ffe07a"), puff: flakeTex };
+const parts = [];
+function emit(kind, pos, n = 1, spread = .5, up = 1) {
+  for (let i = 0; i < n; i++) {
+    const m = new T.SpriteMaterial({map: TEX[kind], transparent: true, depthWrite: false});
+    const s = new T.Sprite(m); s.position.copy(pos).add(new T.Vector3((Math.random() - .5) * spread, Math.random() * .2, (Math.random() - .5) * spread * .5));
+    const size = kind === "puff" ? .18 + Math.random() * .15 : kind === "z" ? .22 : .26;
+    s.scale.setScalar(size);
+    s.userData = {v: new T.Vector3((Math.random() - .5) * .5, (.6 + Math.random() * .6) * up, (Math.random() - .5) * .3), life: 1, decay: kind === "z" ? .45 : .75, size, grav: kind === "puff" ? -2.2 : kind === "star" ? -1.2 : 0};
+    scene.add(s); parts.push(s);
+  }
+}
+
+// ---------- state ----------
+let cur = null, state = "idle", stateT = 0, clock = new T.Clock(), tNow = 0, nextAuto = 6, nextSay = 9;
+const pointer = new T.Vector2(0, 0); let dragging = false, dragX = 0, yaw = 0, yawTarget = 0;
+const bubble = document.getElementById("bubble"); let bubbleUntil = 0;
+const nowEl = document.getElementById("now");
+const STATE_TEXT = {idle: "осматривается", pet: "радуется, что гладят", dance: "танцует", sleep: "спит", special: ""};
+
+function setState(s) {
+  state = s; stateT = tNow;
+  const label = s === "special" ? cur.data.special.toLowerCase() : STATE_TEXT[s];
+  nowEl.innerHTML = "Сейчас: <b>" + label + "</b>";
+  document.getElementById("aSleep").textContent = s === "sleep" ? "Разбудить" : "Уложить спать";
+}
+function say(text, sec = 3.6) { bubble.textContent = text; bubble.classList.add("on"); bubbleUntil = tNow + sec; }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+function choose(id) {
+  if (cur) cur.root.visible = false;
+  cur = pets[id]; cur.root.visible = true; cur.root.scale.setScalar(.01); cur.popT = tNow;
+  const d = cur.data;
+  document.getElementById("pname").textContent = d.name;
+  document.getElementById("pwho").textContent = d.who;
+  document.getElementById("traits").innerHTML = Object.entries(d.traits).map(([k, v]) => `<div class="tr"><b>${k}</b><div class="bar"><span style="width:${v}%"></span></div><em>${v}</em></div>`).join("");
+  document.getElementById("likes").innerHTML = `<div><b>Любит</b><ul>${d.likes.map(x => `<li>${x}</li>`).join("")}</ul></div><div><b>Не любит</b><ul>${d.dislikes.map(x => `<li>${x}</li>`).join("")}</ul></div>`;
+  document.getElementById("aSpecial").textContent = d.special;
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c.dataset.id === id ? "true" : "false"));
+  setState("idle"); applyNY();
+  setTimeout(() => say(pick(d.say)), 700);
+  try { localStorage.setItem("pet3d", id); } catch (e) {}
+}
+
+let ny = true;
+function applyNY() { Object.values(pets).forEach(p => p.nyItems.forEach(o => o.visible = ny)); const b = document.getElementById("ny"); b.setAttribute("aria-checked", ny ? "true" : "false"); }
+
+// ---------- UI ----------
+const chips = document.getElementById("chips");
+PETS.forEach(d => { const b = document.createElement("button"); b.className = "chip"; b.dataset.id = d.id; b.innerHTML = `<i style="background:${d.dot}"></i>${d.name}`; b.onclick = () => choose(d.id); chips.appendChild(b); });
+document.getElementById("aPet").onclick = () => doPet();
+document.getElementById("aDance").onclick = () => { setState("dance"); say(pick(["♪ Танцуем!", "Музыку погромче!", "Смотри, как умею!"]), 2.5); };
+document.getElementById("aSleep").onclick = () => { if (state === "sleep") { setState("idle"); say(pick(cur.data.say)); } else { setState("sleep"); say(cur.data.sleepSay, 2.5); } };
+document.getElementById("aSpecial").onclick = () => setState("special");
+document.getElementById("aSay").onclick = () => say(pick(cur.data.say));
+document.getElementById("ny").onclick = () => { ny = !ny; applyNY(); };
+function doPet() { setState("pet"); say(pick(cur.data.pet), 2.6); emit("heart", cur.anchor.clone().add(new T.Vector3(0, -.2, .2)), 5, .9); }
+
+const ray = new T.Raycaster();
+const cv = renderer.domElement;
+function setPointer(e) { const r = cv.getBoundingClientRect(); pointer.x = (e.clientX - r.left) / r.width * 2 - 1; pointer.y = -((e.clientY - r.top) / r.height * 2 - 1); }
+let downX = 0, downY = 0;
+cv.addEventListener("pointerdown", e => { dragging = true; dragX = e.clientX; downX = e.clientX; downY = e.clientY; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; });
+cv.addEventListener("pointermove", e => { setPointer(e); if (dragging) { yawTarget += (e.clientX - dragX) * 0.01; dragX = e.clientX; } });
+cv.addEventListener("pointerup", e => {
+  dragging = false; cv.style.cursor = "grab";
+  if (Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) < 6) { setPointer(e); ray.setFromCamera(pointer, camera); if (ray.intersectObject(cur.root, true).length) doPet(); }
+});
+cv.addEventListener("pointerleave", () => { pointer.set(0, 0); });
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.position.z = w / h < .8 ? 8.2 : 6.2; camera.updateProjectionMatrix(); }
+window.addEventListener("resize", resize); resize();
+
+// ---------- animation ----------
+const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const tmp = new T.Vector3();
+function lerp(a, b, k) { return a + (b - a) * k; }
+function ease(x) { return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(.05, clock.getDelta()); tNow += dt; const t = tNow;
+  // snow
+  const a = snowGeo.attributes.position.array;
+  for (let i = 0; i < SN; i++) { a[i*3+1] -= sv[i] * dt; a[i*3] += Math.sin(t * .8 + i) * dt * .08; if (a[i*3+1] < -1.2) a[i*3+1] = 7; }
+  snowGeo.attributes.position.needsUpdate = true;
+
+  if (cur) {
+    const p = cur, P = p.parts, st = t - stateT;
+    // pop-in
+    const pop = Math.min(1, (t - p.popT) / .55); const s = pop < 1 ? 1 + Math.sin(pop * Math.PI) * .18 * (1 - pop) : 1;
+    p.root.scale.setScalar(Math.max(.01, ease(pop) * s));
+    yaw = lerp(yaw, yawTarget, .12); if (!dragging) yawTarget *= .985;
+    p.root.rotation.set(0, yaw, 0); p.root.position.set(0, p.float || 0, 0); p.body.position.set(0, 0, 0); p.body.rotation.set(0, 0, 0); p.body.scale.set(1, 1, 1);
+    // breathing & float
+    const breath = Math.sin(t * (state === "sleep" ? 1.3 : 2.2));
+    p.body.scale.y = 1 + breath * (state === "sleep" ? .03 : .015); p.body.scale.x = 1 - breath * .008;
+    if (p.float) p.root.position.y = p.float + Math.sin(t * 1.6) * .07;
+    // head follows the pointer
+    let hx = state === "sleep" ? .25 : -pointer.y * .25, hy = state === "sleep" ? 0 : pointer.x * .55 - yaw * .3, hz = 0;
+    // blink / eyes
+    let eyeY = 1; const bl = (t * 1.0) % 4.2; if (bl < .12) eyeY = .1;
+    if (state === "sleep") eyeY = .08;
+    if (state === "pet") eyeY = .18;
+
+    if (state === "pet") { const k = Math.sin(st * 9) * Math.exp(-st * 1.5); p.body.scale.y *= 1 - k * .08; p.body.scale.x *= 1 + k * .06; hz = Math.sin(st * 4) * .2; if (st > 2.4) setState("idle"); }
+    if (state === "dance") {
+      const beat = Math.abs(Math.sin(t * 5));
+      p.root.position.y += beat * .18; p.body.rotation.z = Math.sin(t * 5) * .14; hz = -Math.sin(t * 5) * .18; eyeY = beat > .8 ? .2 : 1;
+      if (Math.random() < dt * 3) emit(Math.random() < .5 ? "note" : "note2", tmp.copy(p.anchor).add(new T.Vector3(0, -.3, 0)), 1, 1.4);
+      if (st > 8) setState("idle");
+    }
+    if (state === "sleep") { p.body.rotation.x = .05; if (Math.random() < dt * 1.1) emit("z", tmp.copy(p.anchor).add(new T.Vector3(.35, -.25, 0)), 1, .1); }
+
+    // per-pet idle details and special moves
+    const sp = state === "special" ? st : -1;
+    if (p.id === "cloud") {
+      p.body.rotation.z = Math.sin(t * .9) * .04;
+      if (sp >= 0) { p.root.rotation.y = yaw + ease(Math.min(1, sp / 1.6)) * Math.PI * 2; if (Math.random() < dt * 14) emit("star", tmp.set((Math.random() - .5) * 2.4, 2.6, (Math.random() - .5) * 1), 1, .2, -.6); eyeY = .2; if (sp > 3) setState("idle"); }
+    }
+    if (p.id === "cat") {
+      P.tail.forEach((seg, i) => { seg.rotation.z = Math.sin(t * 1.6 - i * .45) * (.12 + (state === "pet" ? .1 : 0)); if (i > 0) seg.rotation.x = .16; });
+      const tw = (t % 5.3) < .2; P.earL.rotation.x = tw ? -.25 : 0;
+      if (sp >= 0) { // grooming: lift right paw to the face and lick
+        const k = sp < .5 ? ease(sp / .5) : sp < 2.6 ? 1 : 1 - ease(Math.min(1, (sp - 2.6) / .5));
+        P.pawR.position.set(lerp(.2, .14, k), lerp(.1, 1.05, k) + (k === 1 ? Math.sin(sp * 10) * .05 : 0), lerp(.38, .55, k)); P.pawR.rotation.x = -k * .8;
+        hx = .12 * k; hy = .25 * k; eyeY = k > .5 ? .15 : eyeY; if (sp > 3.2) { P.pawR.position.set(.2, .1, .38); P.pawR.rotation.x = 0; setState("idle"); }
+      }
+    }
+    if (p.id === "fox") {
+      P.tail.forEach((seg, i) => { seg.rotation.z = Math.sin(t * (state === "pet" || state === "dance" ? 9 : 3) - i * .5) * .16; if (i > 0) seg.rotation.x = .2; });
+      P.earL.rotation.z = .3 + Math.sin(t * 2.3) * .05; P.earR.rotation.z = -.3 - Math.sin(t * 2.7) * .05;
+      if (sp >= 0) { // crouch, leap with a spin, land in the snow
+        if (sp < .45) { p.body.scale.y *= 1 - ease(sp / .45) * .22; }
+        else if (sp < 1.45) { const k = (sp - .45) / 1; p.root.position.y += Math.sin(k * Math.PI) * 1.2; p.root.rotation.y = yaw + k * Math.PI * 2; p.body.rotation.x = Math.sin(k * Math.PI) * -.5; if (!p.landed && k > .96) { p.landed = true; emit("puff", new T.Vector3(0, .15, .3), 14, 1.4, .8); } }
+        else { p.landed = false; if (sp > 1.9) setState("idle"); }
+      }
+    }
+    if (p.id === "penguin") {
+      p.body.rotation.z = Math.sin(t * 2.4) * .06;
+      const flap = state === "pet" || state === "dance" ? Math.sin(t * 14) * .5 : Math.sin(t * 1.4) * .06;
+      P.finL.rotation.z = -.25 - Math.max(0, flap); P.finR.rotation.z = .25 + Math.max(0, flap);
+      if (sp >= 0) { // belly slide around the pedestal
+        const k = Math.min(1, sp / .5), out = sp > 3.4 ? 1 - Math.min(1, (sp - 3.4) / .5) : k;
+        const ang = Math.max(0, sp - .5) * 1.9; p.root.position.x = Math.sin(ang) * .9 * out; p.root.position.z = (Math.cos(ang) - 1) * .5 * out;
+        p.root.rotation.y = yaw + ang * out; p.body.rotation.x = out * 1.25; p.root.position.y = out * .45;
+        P.finL.rotation.z = -.25 - out * 1.1; P.finR.rotation.z = .25 + out * 1.1; hx = -out * .9;
+        if (out > .9 && Math.random() < dt * 20) emit("puff", tmp.set(p.root.position.x, .1, p.root.position.z), 1, .4, .5);
+        if (sp > 3.9) setState("idle");
+      }
+    }
+    if (p.id === "robot") {
+      P.bulb.material.emissiveIntensity = 1 + (Math.sin(t * 5) > 0 ? 2 : 0);
+      P.handL.position.y = .66 + Math.sin(t * 2) * .05; P.handR.position.y = .66 + Math.sin(t * 2 + 1.5) * .05;
+      P.jet.scale.x = P.jet.scale.z = 1 + Math.sin(t * 20) * .08;
+      P.chest.material.emissiveIntensity = 1.6 + Math.sin(t * 3) * .8;
+      P.beam.material.opacity = 0;
+      if (state === "dance") { P.handL.position.y += Math.sin(t * 10) * .2; P.handR.position.y -= Math.sin(t * 10) * .2; }
+      if (sp >= 0) { // scan: head spins, a beam sweeps the room
+        const k = Math.min(1, sp / 2.4); hy = Math.sin(k * Math.PI * 2) * 1.2; P.beam.material.opacity = Math.sin(Math.min(1, sp / 2.6) * Math.PI) * .22;
+        p.eyes.forEach(e => e.material && e.material.emissive && e.material.emissive.setHex(0x40ff9a));
+        if (sp > 2.8) { p.eyes.forEach(e => e.material.emissive.setHex(0x2fe0ff)); setState("idle"); say(pick(["Сканирование завершено. Ты классный", "Угроз не обнаружено. Обнаружен друг", "Анализ: снега 100%. Счастья 100%"]), 3); }
+      }
+    }
+    if (p.id === "dog") {
+      P.tail.rotation.z = Math.sin(t * (state === "idle" ? 7 : 16)) * .5; P.tail.rotation.y = Math.PI / 2;
+      P.earL.rotation.z = -.35 + Math.sin(t * 2) * .06 - (state === "pet" ? .3 : 0); P.earR.rotation.z = .35 - Math.sin(t * 2.2) * .06 + (state === "pet" ? .3 : 0);
+      const pant = (t % 7) < 3.5 || state === "pet" || state === "dance"; P.tongue.scale.y = pant ? .45 + Math.abs(Math.sin(t * 9)) * .2 : .01; P.tongue.visible = pant && state !== "sleep";
+      if (state === "sleep") { p.body.position.y = -.12; hx = .45; }
+      if (sp >= 0) { // roll over
+        const k = Math.min(1, sp / 1.3); p.root.rotation.z = ease(k) * Math.PI * 2; p.root.position.y = Math.sin(k * Math.PI) * .45; p.root.position.x = Math.sin(k * Math.PI) * .3;
+        if (sp > 1.3 && sp < 1.4) emit("heart", tmp.copy(p.anchor), 3, .8);
+        if (sp > 1.8) { p.root.rotation.z = 0; setState("idle"); say(pick(["Та-дам! Где котлетка?", "Гав! Видел?!"]), 2.5); }
+      }
+    }
+
+    p.head.rotation.x = lerp(p.head.rotation.x, hx, .1); p.head.rotation.y = lerp(p.head.rotation.y, hy, .1); p.head.rotation.z = lerp(p.head.rotation.z, hz, .1);
+    p.eyes.forEach(e => { if (e.userData.sy == null) e.userData.sy = e.scale.y; e.scale.y = lerp(e.scale.y, e.userData.sy * eyeY, .45); });
+
+    // life of its own: sometimes a special move or a phrase
+    if (!reduce && state === "idle" && t > nextAuto) { nextAuto = t + 11 + Math.random() * 9; if (Math.random() < .55) setState("special"); }
+    if (t > nextSay && state !== "sleep") { nextSay = t + 14 + Math.random() * 10; if (Math.random() < .6) say(pick(p.data.say)); }
+
+    // speech bubble follows the head
+    tmp.copy(p.anchor); p.root.localToWorld(tmp); tmp.project(camera);
+    bubble.style.left = ((tmp.x + 1) / 2 * stage.clientWidth) + "px"; bubble.style.top = ((1 - tmp.y) / 2 * stage.clientHeight) + "px";
+    if (t > bubbleUntil) bubble.classList.remove("on");
+  }
+
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const s = parts[i], u = s.userData; u.life -= dt * u.decay; u.v.y += u.grav * dt;
+    s.position.addScaledVector(u.v, dt); s.material.opacity = Math.max(0, Math.min(1, u.life * 1.6)); s.scale.setScalar(u.size * (1 + (1 - u.life) * .4));
+    if (u.life <= 0) { scene.remove(s); s.material.dispose(); parts.splice(i, 1); }
+  }
+  camera.lookAt(lookAt);
+  renderer.render(scene, camera);
+}
+
+let first = "cloud"; try { const s = localStorage.getItem("pet3d"); if (s && pets[s]) first = s; } catch (e) {}
+choose(first); animate();
+})();
+</script>

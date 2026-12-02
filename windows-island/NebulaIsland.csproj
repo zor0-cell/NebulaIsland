@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>NebulaIsland</AssemblyName>
+    <RootNamespace>NebulaIsland</RootNamespace>
+    <Product>Остров Небула</Product>
+    <Version>1.0.0</Version>
+    <SatelliteResourceLanguages>ru;en</SatelliteResourceLanguages>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="PDFsharp-WPF" Version="6.1.1" />
+    <EmbeddedResource Include="NebulaPhone.apk" LogicalName="NebulaPhone.apk" />
+    <EmbeddedResource Include="icons\*.png">
+      <LogicalName>icons.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="pets3d\pets.html"><LogicalName>pets3d.pets.html</LogicalName></EmbeddedResource>
+    <EmbeddedResource Include="pets3d\three.min.js"><LogicalName>pets3d.three.min.js</LogicalName></EmbeddedResource>
+  </ItemGroup>
+</Project>

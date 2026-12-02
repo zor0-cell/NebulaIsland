@@ -127,7 +127,6 @@ namespace NebulaIsland
                     g.Children.Add(Line("Как часто", Choice(S.PetChatty, new[] { ("rare", "Редко"), ("normal", "Обычно"), ("often", "Часто") }, v => { S.PetChatty = v; S.Save(); nextChat = DateTime.Now.AddSeconds(20); })));
                     var talkRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
                     talkRow.Children.Add(TextBtn("💬 Скажи что-нибудь", () => { Close(true); var c = new[] { "idle", "newyear", "music", "wake" }; PetSay(c[Random.Shared.Next(c.Length)]); }));
-                    talkRow.Children.Add(TextBtn("🧸 3D-питомец на экране", () => Pets3D.Toggle(this)));
                     g.Children.Add(talkRow);
 
                     // —— Новогоднее ——
